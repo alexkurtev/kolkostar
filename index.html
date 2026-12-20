@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e2580b">
+<meta name="description" content="Разберете месеца и годината на производство на автомобилен акумулатор по кода върху него.">
+<title>Кога е произведен акумулаторът?</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf8f5;
+    --card: #ffffff;
+    --border: #e6e0d9;
+    --field: #faf8f5;
+    --seg: #eee9e3;
+    --seg-active: #ffffff;
+    --text: #1b1a19;
+    --muted: #716b65;
+    --accent: #e2580b;
+    --icon-bg: #ff8f3c;
+    --icon-fg: #1b1a19;
+    --warn: #b45309;
+    --shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121413;
+      --card: #1b1d1c;
+      --border: #2d302e;
+      --field: #0e0f0f;
+      --seg: #242726;
+      --seg-active: #181a19;
+      --text: #ffffff;
+      --muted: #8e938f;
+      --accent: #ff8f3c;
+      --warn: #ffa24d;
+      --shadow: 0 1px 4px rgba(0, 0, 0, .5);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.4;
+  }
+  .app { max-width: 480px; margin: 0 auto; padding: 28px 16px 40px; }
+
+  .head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .logo {
+    flex: none;
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    background: var(--icon-bg);
+    color: var(--icon-fg);
+    display: grid; place-items: center;
+  }
+  .logo svg { width: 30px; height: 30px; }
+  h1 { margin: 0; font-size: 1.55rem; line-height: 1.15; font-weight: 800; }
+  .sub { margin: 3px 0 0; color: var(--muted); font-weight: 600; font-size: 1rem; }
+
+  .seg {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    background: var(--seg);
+    border-radius: 24px;
+    padding: 6px;
+    margin-bottom: 14px;
+  }
+  .seg label { flex: 1 1 calc(33.333% - 6px); position: relative; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg span {
+    display: block;
+    text-align: center;
+    padding: 14px 4px;
+    border-radius: 18px;
+    font-weight: 800;
+    font-size: .92rem;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .seg input:checked + span { background: var(--seg-active); color: var(--text); box-shadow: var(--shadow); }
+  .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+  .lbl { display: block; font-weight: 800; color: var(--muted); font-size: .95rem; margin: 0 0 10px 4px; }
+  #code {
+    width: 100%;
+    background: var(--field);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 20px;
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    font-variant-numeric: tabular-nums;
+  }
+  #code::placeholder { color: var(--muted); opacity: .7; font-weight: 600; letter-spacing: .04em; }
+  #code:focus { outline: none; border-color: var(--accent); }
+  .hint { margin: 10px 4px 0; color: var(--muted); font-size: .9rem; font-weight: 600; }
+
+  .result { text-align: center; padding: 24px 20px; }
+  .r-label { color: var(--muted); font-weight: 800; font-size: .95rem; }
+  .r-big { color: var(--accent); font-weight: 800; font-size: clamp(2.2rem, 11vw, 3rem); line-height: 1.1; margin: 8px 0; text-transform: capitalize; }
+  .r-sub { color: var(--muted); font-weight: 600; font-size: .95rem; }
+  .r-sub + .r-sub { margin-top: 2px; }
+  .r-warn {
+    display: flex; gap: 10px; align-items: flex-start; justify-content: center;
+    text-align: left;
+    color: var(--warn); font-weight: 800; font-size: 1.05rem;
+    margin-bottom: 10px;
+  }
+  .r-warn svg { flex: none; width: 24px; height: 24px; margin-top: 1px; }
+
+  .cross {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .cross strong { display: block; font-size: 1.05rem; font-weight: 800; }
+  .cross small { display: block; color: var(--muted); font-weight: 600; font-size: .92rem; margin-top: 2px; }
+  .cross em { flex: none; color: var(--accent); font-style: normal; font-weight: 800; }
+  .cross:hover { border-color: var(--accent); }
+
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="head">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8V5h3v3M14 8V5h3v3"/><path d="M7.5 14h3M9 12.5v3M14 14h3"/></svg>
+    </div>
+    <div>
+      <h1>Кога е произведен акумулаторът?</h1>
+      <p class="sub">Дата на производство по кода върху батерията</p>
+    </div>
+  </header>
+
+  <div class="seg" role="radiogroup" aria-label="Марка">
+    <label><input type="radio" name="brand" value="BOSCH" checked><span>BOSCH</span></label>
+    <label><input type="radio" name="brand" value="VARTA"><span>VARTA</span></label>
+    <label><input type="radio" name="brand" value="GIGAWATT"><span>GIGAWATT</span></label>
+    <label><input type="radio" name="brand" value="MONBAT"><span>MONBAT</span></label>
+    <label><input type="radio" name="brand" value="STARTER"><span>STARTER</span></label>
+  </div>
+
+  <section class="panel">
+    <label class="lbl" for="code">Код</label>
+    <input id="code" type="text" inputmode="numeric" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="напр. 637" aria-describedby="hint">
+    <p class="hint" id="hint">Само 3 цифри, например 637.</p>
+  </section>
+
+  <section class="panel result" id="result" aria-live="polite"></section>
+
+  <a class="cross" href="https://kakvaveriga.com/">
+    <span><strong>Каква верига за резачката?</strong><small>Намерете подходящата верига по марка, модел или код</small></span>
+    <em>Към сайта →</em>
+  </a>
+  <a class="cross" href="https://kolkomaslo.com/">
+    <span><strong>Колко масло за сместа?</strong><small>Изчислете двутактовата смес за вашия трион</small></span>
+    <em>Към калкулатора →</em>
+  </a>
+
+</main>
+
+<script>
+  // Table: year -> 12 codes (January to December). Same rule for BOSCH, VARTA and GIGAWATT for now.
+  const MONTHS = ["януари","февруари","март","април","май","юни","юли","август","септември","октомври","ноември","декември"];
+  const TABLE = {
+    2024: [437,438,439,440,473,474,475,476,477,478,479,480],
+    2025: [537,538,539,540,573,574,575,576,577,578,579,580],
+    2026: [637,638,639,640,673,674,675,676,677,678,679,680],
+    2027: [737,738,739,740,773,774,775,776,777,778,779,780],
+    2028: [837,838,839,840,873,874,875,876,877,878,879,880],
+    2029: [937,938,939,940,973,974,975,976,977,978,979,980]
+  };
+  // Rules per brand. Swap in different tables here if a brand's rule differs later.
+  const RULES = { BOSCH: TABLE, VARTA: TABLE, GIGAWATT: TABLE };
+
+  function buildLookup(table) {
+    const map = {};
+    for (const [year, codes] of Object.entries(table)) {
+      codes.forEach((c, i) => { map[String(c)] = { year: Number(year), month: i }; });
+    }
+    return map;
+  }
+  const LOOKUPS = Object.fromEntries(Object.entries(RULES).map(([b, t]) => [b, buildLookup(t)]));
+
+  const codeEl = document.getElementById('code');
+  const resultEl = document.getElementById('result');
+  const hintEl = document.getElementById('hint');
+
+  // MONBAT and STARTER: letter (year) + 2 digits (calendar week) + 1 digit (day of week, 1 = Monday).
+  // Only the letters confirmed so far are listed. Add new ones here as they become known.
+  const LETTER_BRANDS = { MONBAT: true, STARTER: true };
+  const YEAR_LETTERS = { K: 2024, S: 2025, T: 2026 };
+
+  const WARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
+
+  function codeLength(brand) { return LETTER_BRANDS[brand] ? 4 : 3; }
+
+  // Monday of ISO week 1 is the Monday of the week that contains January 4th.
+  function isoWeekMonday(year, week) {
+    const jan4 = new Date(Date.UTC(year, 0, 4));
+    const dow = (jan4.getUTCDay() + 6) % 7; // Monday = 0
+    const mon = new Date(jan4);
+    mon.setUTCDate(jan4.getUTCDate() - dow + (week - 1) * 7);
+    return mon;
+  }
+
+  function decodeLetterCode(code) {
+    const m = /^([A-Z])(\d{2})(\d)$/.exec(code);
+    if (!m) return null;
+    const year = YEAR_LETTERS[m[1]];
+    const week = Number(m[2]);
+    const day = Number(m[3]);
+    if (!year || week < 1 || week > 53 || day < 1 || day > 7) return null;
+    const d = isoWeekMonday(year, week);
+    d.setUTCDate(d.getUTCDate() + day - 1);
+    // Week 53 exists only in some years: the Thursday of the week must fall in the coded year.
+    const thu = new Date(d);
+    thu.setUTCDate(d.getUTCDate() + (4 - day));
+    if (thu.getUTCFullYear() !== year) return null;
+    return { date: d, week, day };
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function lookup(brand, code) {
+    if (LETTER_BRANDS[brand]) {
+      const r = decodeLetterCode(code);
+      if (!r) return null;
+      const d = r.date;
+      return {
+        year: d.getUTCFullYear(),
+        month: d.getUTCMonth(),
+        extra: 'Седмица ' + r.week + ', ден ' + r.day + ' (' + pad2(d.getUTCDate()) + '.' + pad2(d.getUTCMonth() + 1) + '.' + d.getUTCFullYear() + ')'
+      };
+    }
+    return LOOKUPS[brand][code];
+  }
+
+  function sanitize(brand, raw) {
+    if (!LETTER_BRANDS[brand]) return raw.replace(/\D/g, '').slice(0, 3);
+    // Cyrillic К and Т look the same as Latin K and T, so accept them from a Bulgarian keyboard.
+    const v = raw.toUpperCase().replace(/К/g, 'K').replace(/Т/g, 'T').replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-Z]/.test(v)) return '';
+    return (v[0] + v.slice(1).replace(/\D/g, '')).slice(0, 4);
+  }
+
+  function currentBrand() {
+    return document.querySelector('input[name="brand"]:checked').value;
+  }
+
+  function applyBrandInput() {
+    const letter = LETTER_BRANDS[currentBrand()];
+    codeEl.value = '';
+    codeEl.maxLength = letter ? 4 : 3;
+    codeEl.inputMode = letter ? 'text' : 'numeric';
+    codeEl.placeholder = letter ? 'напр. T123' : 'напр. 637';
+    hintEl.textContent = letter
+      ? 'Буква и 3 цифри, например T123: буквата е годината, следват седмица и ден от седмицата.'
+      : 'Само 3 цифри, например 637.';
+  }
+
+  function render() {
+    const code = codeEl.value;
+    const brand = currentBrand();
+    resultEl.className = 'panel result';
+    if (code.length < codeLength(brand)) {
+      resultEl.innerHTML =
+        '<div class="r-label">Дата на производство</div>' +
+        '<div class="r-big">—</div>' +
+        '<div class="r-sub">' + (LETTER_BRANDS[brand] ? 'Въведете буква и 3 цифри' : 'Въведете 3 цифри') + '</div>';
+      return;
+    }
+    const hit = lookup(brand, code);
+    if (!hit) {
+      resultEl.classList.add('err');
+      resultEl.innerHTML =
+        '<div class="r-warn">' + WARN_ICON + '<span>Кодът не е намерен или акумулаторът е по-стар от максимално допустимите 2 години за съхранение.</span></div>' +
+        '<div class="r-sub">Няма съвпадение за ' + code + ' при ' + brand + '.</div>';
+      return;
+    }
+    resultEl.classList.add('ok');
+    resultEl.innerHTML =
+      '<div class="r-label">' + brand + ', код ' + code + '</div>' +
+      '<div class="r-big">' + MONTHS[hit.month] + ' ' + hit.year + '</div>' +
+      '<div class="r-sub">Месец и година на производство</div>' +
+      (hit.extra ? '<div class="r-sub">' + hit.extra + '</div>' : '');
+  }
+
+  codeEl.addEventListener('input', () => {
+    codeEl.value = sanitize(currentBrand(), codeEl.value);
+    render();
+  });
+  document.querySelectorAll('input[name="brand"]').forEach(r => r.addEventListener('change', () => {
+    applyBrandInput();
+    render();
+  }));
+  render();
+</script>
+</body>
+</html>
